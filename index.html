@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CoachTennisIA · Entrenamiento Mental</title>
+  <meta name="color-scheme" content="light dark" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Respiración: animación simple 4-2-6 (inspirar-sostener-exhalar) */
+    @keyframes breathe {
+      0%   { transform: scale(1);    opacity: .9; }
+      40%  { transform: scale(1.10); opacity: 1;  }   /* 4s inhale */
+      50%  { transform: scale(1.10); opacity: 1;  }   /* 2s hold   */
+      100% { transform: scale(0.94); opacity: .85;}   /* 6s exhale */
+    }
+    .breather {
+      animation: breathe 12s ease-in-out infinite;
+    }
+    /* Botón toggles */
+    .chip { border-radius: 9999px; border-width: 1px; padding: 0.25rem 0.75rem; font-size: 0.875rem; cursor: pointer; user-select: none; }
+    .chip-active { background-color: rgb(15 23 42); color: white; border-color: rgb(15 23 42); }
+    .chip-inactive { background-color: white; color: rgb(51 65 85); border-color: rgb(203 213 225); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+  <header class="sticky top-0 z-10 bg-white/80 backdrop-blur border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+      <h1 class="text-xl font-semibold tracking-tight">CoachTennisIA · Entrenamiento Mental</h1>
+      <div class="flex gap-2">
+        <button id="btnModoPartido" class="chip chip-active">Modo partido</button>
+        <button id="btnModoPractica" class="chip chip-inactive">Modo práctica</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-6">
+    <!-- Panel de inputs -->
+    <section id="mental-coach" class="grid md:grid-cols-3 gap-6">
+      <!-- Tu Juego -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <h2 class="font-semibold mb-3">Tu juego</h2>
+        <label class="block text-sm mb-1">Estilo predominante</label>
+        <select id="estiloPropio" class="w-full rounded-lg border-slate-300">
+          <option>Agresivo de fondo</option>
+          <option>Counterpuncher (defensa activa)</option>
+          <option>Servicio y volea</option>
+          <option>Todo terreno (all-court)</option>
+          <option>Topspin pesado y paciencia</option>
+        </select>
+
+        <label class="block text-sm mt-3 mb-1">Fortalezas (elige 2-3)</label>
+        <div id="fortalezas" class="flex flex-wrap gap-2">
+          <!-- chips -->
+        </div>
+
+        <label class="block text-sm mt-3 mb-1">Zonas a cuidar</label>
+        <div id="debilidades" class="flex flex-wrap gap-2"></div>
+
+        <label class="block text-sm mt-3 mb-1">Palabra ancla</label>
+        <input id="palabraAncla" class="w-full rounded-lg border-slate-300" placeholder="Ej.: Firme / Fluido / Presente" />
+        <p class="text-xs text-slate-500 mt-1">Se guarda automáticamente en este dispositivo.</p>
+      </div>
+
+      <!-- Rival -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <h2 class="font-semibold mb-3">Rival</h2>
+        <label class="block text-sm mb-1">Mano hábil</label>
+        <select id="manoRival" class="w-full rounded-lg border-slate-300">
+          <option>Diestro</option>
+          <option>Zurdo</option>
+        </select>
+
+        <label class="block text-sm mt-3 mb-1">Rasgos (marca lo que observes)</label>
+        <div id="rasgosRival" class="flex flex-wrap gap-2"></div>
+
+        <label class="block text-sm mt-3 mb-1">Golpes diferenciales</label>
+        <div id="golpesRival" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Contexto -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <h2 class="font-semibold mb-3">Contexto del partido</h2>
+        <label class="block text-sm mb-1">Condiciones</label>
+        <div id="condiciones" class="flex flex-wrap gap-2"></div>
+
+        <label class="block text-sm mt-3 mb-1">Marcador/Presión</label>
+        <select id="presion" class="w-full rounded-lg border-slate-300">
+          <option>Inicio de partido</option>
+          <option>30-40 o BP en contra</option>
+          <option>Deuce recurrente</option>
+          <option>Tie-break</option>
+          <option>Cerrar set/partido</option>
+        </select>
+
+        <label class="block text-sm mt-3 mb-1">Objetivo mental primario</label>
+        <select id="objetivo" class="w-full rounded-lg border-slate-300">
+          <option>Concentración y calma</option>
+          <option>Agresividad controlada</option>
+          <option>Resiliencia tras errores</option>
+          <option>Confianza al cerrar</option>
+        </select>
+
+        <button id="btnGenerar" class="mt-4 w-full rounded-lg bg-slate-900 text-white py-2 font-medium">Generar plan mental</button>
+      </div>
+    </section>
+
+    <!-- Output -->
+    <section id="salida" class="mt-8 space-y-6"></section>
+
+    <!-- Respiración guiada -->
+    <section class="mt-10 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+      <div class="flex items-center justify-between">
+        <h2 class="font-semibold">Respiración guiada 4–2–6 (entre puntos)</h2>
+        <div class="text-sm text-slate-500">12 segundos por ciclo</div>
+      </div>
+      <div class="mt-4 flex items-center gap-5">
+        <div class="breather" style="width:6rem;height:6rem;border-radius:9999px;border:1px solid rgb(203,213,225);display:grid;place-items:center;">
+          <span id="faseRes" class="text-sm">Inspira (4)</span>
+        </div>
+        <div class="text-sm text-slate-600">
+          <p><b>Secuencia:</b> 4s inhalar → 2s sostener → 6s exhalar. Repite 4–6 ciclos.</p>
+          <div class="mt-3 flex gap-2">
+            <button id="btnResPlay" class="rounded-lg border px-3 py-1">Iniciar</button>
+            <button id="btnResStop" class="rounded-lg border px-3 py-1">Detener</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="py-10 text-center text-xs text-slate-500">
+      Hecho con foco en jugadores amateurs competitivos — CoachTennisIA 🟢
+    </footer>
+  </main>
+
+  <script>
+    // ---------- Datos base ----------
+    const CATALOGOS = {
+      fortalezas: ["Saque consistente","Primera bola agresiva","Paciencia táctica","Devolución sólida",
+                   "Revés confiable","Derecha pesada","Transición a la red","Movimiento/defensa"],
+      debilidades: ["Apuro en pelotas neutras","Tiro corto al centro","Doble falta bajo presión",
+                    "Ansiedad tras error","Mala selección de golpes","Pies quietos","Cansancio mental"],
+      rasgosRival: ["Muy consistente","Errático emocional","Runner (corre mucho)","Apuesta winners",
+                    "Protege revés","Sube a la red","Devuelve profundo","Saque dominante"],
+      golpesRival: ["Derecha fuerte","Revés sólido","Slice molesto","Drop shots","Lobs frecuentes",
+                    "Volea buena","Pass certero","Saque al cuerpo"],
+      condiciones: ["Calor fuerte","Viento cruzado","Cancha lenta","Cancha rápida","Sol de frente","Pelotas pesadas"]
+    };
+
+    // Helpers UI chips
+    function renderChips(containerId, items, multi=true){
+      const el = document.getElementById(containerId);
+      el.innerHTML = "";
+      items.forEach(txt=>{
+        const b = document.createElement('button');
+        b.className = 'chip chip-inactive';
+        b.textContent = txt;
+        b.setAttribute('data-selected','false');
+        b.onclick = ()=>{
+          const sel = b.getAttribute('data-selected')==='true';
+          if(multi){
+            b.setAttribute('data-selected', String(!sel));
+            b.className = 'chip ' + (!sel ? 'chip-active' : 'chip-inactive');
+          } else {
+            [...el.children].forEach(c=>{ c.setAttribute('data-selected','false'); c.className='chip chip-inactive'; });
+            b.setAttribute('data-selected','true');
+            b.className = 'chip chip-active';
+          }
+        };
+        el.appendChild(b);
+      });
+    }
+
+    renderChips('fortalezas', CATALOGOS.fortalezas);
+    renderChips('debilidades', CATALOGOS.debilidades);
+    renderChips('rasgosRival', CATALOGOS.rasgosRival);
+    renderChips('golpesRival', CATALOGOS.golpesRival);
+    renderChips('condiciones', CATALOGOS.condiciones);
+
+    // Persistencia local de palabra ancla
+    const palabraEl = document.getElementById('palabraAncla');
+    palabraEl.value = localStorage.getItem('palabraAncla') || "";
+    const saveAncla = (v) => { localStorage.setItem('palabraAncla', v); localStorage.setItem('palabraAnca', v); };
+    palabraEl.addEventListener('input', () => saveAncla(palabraEl.value));
+    palabraEl.addEventListener('change', () => saveAncla(palabraEl.value));
+
+    // Modo partido / práctica
+    let modo = 'partido';
+    const btnPartido = document.getElementById('btnModoPartido');
+    const btnPractica = document.getElementById('btnModoPractica');
+    function setModo(nuevo){
+      modo = nuevo;
+      if(modo==='partido'){
+        btnPartido.className = 'chip chip-active';
+        btnPractica.className = 'chip chip-inactive';
+      } else {
+        btnPartido.className = 'chip chip-inactive';
+        btnPractica.className = 'chip chip-active';
+      }
+    }
+    btnPartido.onclick = ()=>setModo('partido');
+    btnPractica.onclick = ()=>setModo('practica');
+
+    // Utilidades
+    const getSelected = (containerId)=>[...document.getElementById(containerId).children]
+      .filter(c=>c.getAttribute('data-selected')==='true').map(c=>c.textContent);
+
+    const salida = document.getElementById('salida');
+
+    function card(title, bodyHtml){
+      const w = document.createElement('div');
+      w.className = "bg-white rounded-xl border border-slate-200 p-5 shadow-sm";
+      w.innerHTML = `<h3 class="font-semibold mb-2">${title}</h3><div class="text-sm leading-6 text-slate-700">${bodyHtml}</div>`;
+      return w;
+    }
+
+    function bullets(arr){
+      return "<ul class='list-disc ml-5 space-y-1'>" + arr.map(x=>`<li>${x}</li>`).join('') + "</ul>";
+    }
+
+    // Motor de recomendaciones (reglas simples)
+    function buildPlan() {
+      const estilo = document.getElementById('estiloPropio').value;
+      const fortalezas = getSelected('fortalezas');
+      const debilidades = getSelected('debilidades');
+      const manoRival = document.getElementById('manoRival').value;
+      const rasgos = getSelected('rasgosRival');
+      const golpes = getSelected('golpesRival');
+      const condiciones = getSelected('condiciones');
+      const presion = document.getElementById('presion').value;
+      const objetivo = document.getElementById('objetivo').value;
+      const ancla = (document.getElementById('palabraAncla').value || 'Presente').trim();
+
+      // 1) Rutina antes del punto
+      const prePunto = [
+        "Mirada al punto de contacto · 2 respiraciones 4–2–6.",
+        `Visualiza tu primer golpe (intención táctica según ${estilo.toLowerCase()}).`,
+        `Palabra ancla: <b>${ancla}</b>.`
+      ];
+      if(condiciones.includes("Viento cruzado")) prePunto.push("Ajusta objetivo de profundidad y mayor margen por el lado del viento.");
+      if(condiciones.includes("Calor fuerte")) prePunto.push("Respira por nariz y relaja hombros para no sobre-activar.");
+
+      // 2) Durante el punto (clave)
+      const durante = ["Atención en pies activos → split step → juega por targets grandes (líneas imaginarias).",
+                       "Frase rítmica corta: “Uno más” o “Adelante”. Ejecuta sin deliberar."];
+      if(rasgos.includes("Apuesta winners")) durante.push("Variar alturas y profundidades para sacar al rival de la zona de confort antes de acelerar.");
+      if(rasgos.includes("Runner (corre mucho)")) durante.push("Usa cambio de direcciones + bolas al cuerpo para cortar su velocidad.");
+      if(golpes.includes("Slice molesto")) durante.push("Dobla rodillas y ataca la siguiente, no intentes forzar plano bajo la cintura.");
+
+      // 3) Entre puntos (reset)
+      const entrePuntos = ["Toalla breve · 1 ciclo 4–2–6 · Suelta mandíbula y hombros.",
+                           `Auto-charla: “Punto nuevo. ${ancla}.”`];
+      if(debilidades.includes("Ansiedad tras error")) entrePuntos.push("Etiqueta el error: técnico/táctico/decisional, 3s máx. y suéltalo.");
+
+      // 4) Entre juegos (ajuste)
+      const entreJuegos = ["Chequeo mini-táctico: qué está dando puntos / qué está dando errores.",
+                           "Define 1 micro-objetivo para el próximo game (solo uno)."];
+      if(rasgos.includes("Protege revés")) entreJuegos.push("Abrir ángulo cruzado a su revés y cambiar paralelo sorpresa.");
+      if(manoRival==="Zurdo") entreJuegos.push("Atiende al saque abierto de zurdo en advantage · anticípate medio paso.");
+
+      // 5) Protocolos de presión
+      const presionProto = [
+        "2 ciclos 4–2–6 antes de sacar/recibir.",
+        `Mantra breve: “Simple y profundo. ${ancla}.”`,
+        "Primer tiro con gran margen (cruzado alto o al cuerpo)."
+      ];
+      if(presion.includes("Cerrar set/partido")) presionProto.push("Piensa “ganar puntos”, no “ganar el partido”. Mantén rutina idéntica.");
+
+      // 6) Micro-objetivos según fortalezas/estilo
+      const micros = [];
+      if(estilo.includes("Agresivo")) micros.push("Primera bola a la zona débil del rival con margen (cruzado alto).");
+      if(estilo.includes("Counterpuncher")) micros.push("Una más por dentro de la cancha: paciencia + cambio de ritmo puntual.");
+      if(fortalezas.includes("Transición a la red")) micros.push("Acelera a línea y sube detrás cuando el rival queda corto.");
+      if(fortalezas.includes("Devolución sólida")) micros.push("Devolución profunda al centro para neutralizar esquemas de saque.");
+
+      // 7) Auto-charla positiva personalizada
+      const autoCharla = [
+        `“Estoy ${ancla.toLowerCase()} y decido con calma.”`,
+        "“Juego con propósito, no con prisa.”",
+        "“Elijo targets grandes, margen alto.”"
+      ];
+
+      // 8) Visualizaciones
+      const visual = [
+        "3 puntos ideales: saque a target + primera bola con margen + cierre simple.",
+        "1 punto difícil: te presionan → respiras → sales cruzado alto → vuelves al plan."
+      ];
+
+      // 9) Plan de práctica (si modo práctica)
+      const practica = [
+        "Tie-breaks condicionados: si fallas tras tiro ganador forzado → repites el punto con foco en margen.",
+        "Drill de presión: 30-40 siempre; gana 3 de 5 con protocolo respiración antes de cada punto.",
+        "Simulación de cierre: inicias 5-3 arriba, juegas 10 min solo con targets grandes."
+      ];
+
+      // Render
+      salida.innerHTML = "";
+      salida.appendChild(card("Rutina antes del punto", bullets(prePunto)));
+      salida.appendChild(card("Durante el punto (enfoque)", bullets(durante)));
+      salida.appendChild(card("Reset entre puntos", bullets(entrePuntos)));
+      salida.appendChild(card("Ajuste entre juegos", bullets(entreJuegos)));
+      salida.appendChild(card("Protocolos bajo presión", bullets(presionProto)));
+      if(micros.length) salida.appendChild(card("Micro-objetivos para el siguiente game", bullets(micros)));
+      salida.appendChild(card("Auto-charla positiva", bullets(autoCharla)));
+      salida.appendChild(card("Visualizaciones rápidas", bullets(visual)));
+      if(modo==='practica') salida.appendChild(card("Bloques de práctica sugeridos", bullets(practica)));
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+
+    document.getElementById('btnGenerar').onclick = buildPlan;
+
+    // Respiración guiada (texto guía sincronizado aproximadamente)
+    let resTimer = null, resPhase = 0;
+    const faseRes = document.getElementById('faseRes');
+    const btnPlay = document.getElementById('btnResPlay');
+    const btnStop = document.getElementById('btnResStop');
+
+    function startBreath(){
+      stopBreath();
+      const phases = [
+        {t:4000, label:"Inspira (4)"},
+        {t:2000, label:"Sostén (2)"},
+        {t:6000, label:"Exhala (6)"}
+      ];
+      function step(){
+        const p = phases[resPhase];
+        faseRes.textContent = p.label;
+        resTimer = setTimeout(()=>{
+          resPhase = (resPhase+1)%phases.length;
+          step();
+        }, p.t);
+      }
+      step();
+    }
+    function stopBreath(){ if(resTimer){ clearTimeout(resTimer); resTimer=null; } }
+
+    btnPlay.onclick = startBreath;
+    btnStop.onclick = stopBreath;
+
+    // Calidad de vida: presets rápidos si quieres integrarlo con tu app principal
+    window.CoachMental = {
+      setPreset({estilo, mano, rasgos=[], condiciones=[], objetivo="Concentración y calma"}){
+        if(estilo) document.getElementById('estiloPropio').value = estilo;
+        if(mano) document.getElementById('manoRival').value = mano;
+        const mark = (id,vals)=>[...document.getElementById(id).children].forEach(c=>{
+          const on = vals.includes(c.textContent);
+          c.setAttribute('data-selected', on ? 'true':'false');
+          c.className = 'chip ' + (on?'chip-active':'chip-inactive');
+        });
+        mark('rasgosRival', rasgos);
+        mark('condiciones', condiciones);
+        document.getElementById('objetivo').value = objetivo;
+      },
+      generar: buildPlan
+    };
+  </script>
+</body>
+</html>
